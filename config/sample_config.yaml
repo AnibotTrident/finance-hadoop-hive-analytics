@@ -1,0 +1,10 @@
+# knobs for the demo
+volume:
+  rows: 1000000
+  days: 365
+storage:
+  partitions: ["year","month"]
+  buckets: 8
+paths:
+  raw_dir: data/raw
+  curated_dir: warehouse/finance_curated
