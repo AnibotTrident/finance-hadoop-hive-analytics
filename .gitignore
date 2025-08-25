@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Logs / temp
+*.log
+*.tmp
+
+# Data outputs
+data/
+warehouse/
+.airflow/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,16 +1,18 @@
+-- Author: Anish Sharma
 USE finance_db;
 
--- 1) Daily GMV
-SELECT date_trunc('day', ts) AS day, SUM(amount) AS gmv
+-- 1) Daily GMV (Hive-friendly day truncation)
+SELECT from_unixtime(unix_timestamp(ts,'yyyy-MM-dd HH:mm:ss'),'yyyy-MM-dd') AS day,
+       ROUND(SUM(amount),2) AS gmv
 FROM txn_curated
-GROUP BY date_trunc('day', ts)
+GROUP BY from_unixtime(unix_timestamp(ts,'yyyy-MM-dd HH:mm:ss'),'yyyy-MM-dd')
 ORDER BY day DESC
 LIMIT 30;
 
 -- 2) Top merchants in last 30 days
 SELECT merchant, ROUND(SUM(amount),2) AS gmv
 FROM txn_curated
-WHERE ts >= date_sub(current_timestamp(), 30)
+WHERE ts >= from_unixtime(unix_timestamp(date_sub(current_date(), 30)))
 GROUP BY merchant
 ORDER BY gmv DESC
 LIMIT 10;
@@ -22,7 +24,7 @@ GROUP BY city, category
 ORDER BY gmv DESC
 LIMIT 50;
 
--- 4) Simple fraud flag rate by merchant
+-- 4) Simple fraud flag rate by merchant (n>100)
 SELECT merchant, AVG(is_fraud_flag) AS fraud_rate, COUNT(*) AS n
 FROM txn_curated
 GROUP BY merchant

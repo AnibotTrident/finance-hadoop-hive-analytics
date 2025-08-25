@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-import argparse, os, csv, random, string, math
+# Author: Anish Sharma (github.com/AnibotTrident)
+# Purpose: Generate synthetic finance transactions CSV with light DQ quirks
+
+import argparse, os, csv, random, string
 from datetime import datetime, timedelta
+
+MERCHANTS = [
+    "Amazon","Flipkart","Paytm","D-Mart","Uber","Zomato","Swiggy",
+    "IRCTC","Apple","Google","Myntra","PhonePe","Airtel","Jio","MakeMyTrip","OLA",
+    "Reliance Trends","Nykaa","Blinkit","BigBasket"
+]
+CITIES = ["Delhi","Mumbai","Bengaluru","Hyderabad","Chennai","Pune","Gurugram","Noida","Kolkata","Jaipur"]
+CATEGORIES = ["grocery","travel","food","electronics","fashion","utilities","entertainment","fuel"]
 
 def rand_card():
     return ''.join(random.choices(string.digits, k=16))
-
-def rand_merchant():
-    return random.choice([
-        "Amazon","Flipkart","Paytm","BigBazaar","D-Mart","Uber","Zomato","Swiggy",
-        "IRCTC","Apple","Google","Myntra","PhonePe","Airtel","Jio","MakeMyTrip","OLA"
-    ])
-
-def rand_category():
-    return random.choice(["grocery","travel","food","electronics","fashion","utilities","entertainment","fuel"])
-
-def rand_city():
-    return random.choice(["Delhi","Mumbai","Bengaluru","Hyderabad","Chennai","Pune","Gurugram","Noida","Kolkata","Jaipur"])
 
 def main():
     ap = argparse.ArgumentParser()
@@ -34,15 +33,27 @@ def main():
         for i in range(args.rows):
             ts = start + timedelta(seconds=random.randint(0, args.days*24*3600))
             amount = round(random.uniform(50, 50000), 2)
+
+            # 0.7% chance of 'bad' amount as empty string (ETL should coerce/drop)
+            if random.random() < 0.007:
+                amount_str = ""
+            else:
+                # festive uplift
+                if ts.month in (10,11,12):
+                    amount *= 1.15
+                amount_str = f"{amount:.2f}"
+
+            # 0.5% null city to test DQ handling
+            city = random.choice(CITIES) if random.random() > 0.005 else ""
+
             status = "APPROVED" if random.random() > 0.02 else "DECLINED"
-            # sprinkle some seasonality
-            if ts.month in (10,11,12):  # festive
-                amount *= 1.15
+
             w.writerow([
-                i+1, ts.strftime("%Y-%m-%d %H:%M:%S"), rand_card(), f"{amount:.2f}",
-                rand_merchant(), rand_category(), rand_city(),
+                i+1, ts.strftime("%Y-%m-%d %H:%M:%S"), rand_card(), amount_str,
+                random.choice(MERCHANTS), random.choice(CATEGORIES), city,
                 round(random.uniform(8.0, 28.0), 6), round(random.uniform(68.0, 88.0), 6), status
             ])
+
     print(f"Wrote {args.rows} rows to {path}")
 
 if __name__ == "__main__":

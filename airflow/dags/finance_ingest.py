@@ -1,10 +1,14 @@
+# Author: Anish Sharma
+# Purpose: Optional Airflow DAG to orchestrate generate -> ETL -> Hive refresh
+
 from datetime import datetime
 import os
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 
 WAREHOUSE = os.environ.get("WAREHOUSE_DIR", "/opt/warehouse")
-RAW = os.environ.get("RAW_DIR", "/opt/data/raw")
+RAW = os.environ.get("RAW_DIR", "/opt/raw")
+PROJECT = os.environ.get("PROJECT_DIR", "/opt/project")
 
 default_args = {"owner": "finance", "depends_on_past": False}
 
@@ -19,14 +23,15 @@ with DAG(
 
     generate = BashOperator(
         task_id="generate_data",
-        bash_command=f"python /opt/project/scripts/generate_data.py --out {RAW} --rows 500000"
+        bash_command=f"python {PROJECT}/scripts/generate_data.py --out {RAW} --rows 500000"
     )
 
     spark_etl = BashOperator(
         task_id="spark_etl",
         bash_command=(
-            "spark-submit --master local[*] /opt/project/spark/spark_job.py "
-            f"--input {RAW}/*.csv --output {WAREHOUSE}/finance_curated --partitions year,month --buckets 8"
+            "spark-submit --master local[*] "
+            f"{PROJECT}/spark/spark_job.py --input {RAW}/*.csv "
+            f"--output {WAREHOUSE}/finance_curated"
         )
     )
 
@@ -34,8 +39,8 @@ with DAG(
         task_id="hive_refresh",
         bash_command=(
             "hive -hiveconf RAW_PATH={raw} -hiveconf CURATED_PATH={curated} "
-            "-f /opt/project/hive/create_tables.hql"
-        ).format(raw=RAW, curated=f"{WAREHOUSE}/finance_curated")
+            "-f {project}/hive/create_tables.hql"
+        ).format(raw=RAW, curated=f"{WAREHOUSE}/finance_curated", project=PROJECT)
     )
 
     generate >> spark_etl >> hive_refresh

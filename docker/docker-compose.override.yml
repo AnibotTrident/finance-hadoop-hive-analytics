@@ -1,0 +1,11 @@
+version: "3.9"
+services:
+  hive-server:
+    volumes:
+      - ../hive:/opt/hive
+      - ../data/raw:/opt/raw
+      - ../warehouse/finance_curated:/opt/curated
+  spark:
+    volumes:
+      - ../spark:/opt/project/spark
+      - ../scripts:/opt/project/scripts
